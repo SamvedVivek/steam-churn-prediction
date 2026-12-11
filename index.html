@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predicting Player Churn from Steam Reviews | Samved Vivek</title>
+<meta name="description" content="Predicting whether Rockstar game reviewers stop playing within 30 days, using Steam reviews, RoBERTa sentiment and XGBoost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07070c;--panel:rgba(255,255,255,.04);--line:rgba(255,255,255,.09);
+  --text:#e8e9f3;--muted:#9a9cb3;--accent:#7c8cff;--violet:#a98bff;--good:#6ee7b7;--warn:#fbbf77;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 500px at 15% -10%,rgba(124,140,255,.18),transparent 60%),
+             radial-gradient(700px 500px at 100% 10%,rgba(169,139,255,.12),transparent 60%)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+header{padding:28px 0;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted)}
+header b{font-family:"Space Grotesk";color:var(--text);font-weight:600}
+.hero{padding:56px 0 40px}
+.tag{font:500 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(34px,6vw,56px)/1.08 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:14px 0 18px;
+  background:linear-gradient(120deg,#fff 30%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:19px;color:var(--muted);max-width:680px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chip{font:500 12px "JetBrains Mono",monospace;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:var(--panel)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:40px 0 8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stat .n{font:700 30px "Space Grotesk";letter-spacing:-.02em}
+.stat .l{font-size:13px;color:var(--muted)}
+section{padding:48px 0;border-top:1px solid var(--line)}
+h2{font:600 28px "Space Grotesk",sans-serif;letter-spacing:-.01em;margin-bottom:14px}
+h2 span{font:500 13px "JetBrains Mono";color:var(--accent);margin-right:10px;vertical-align:middle}
+h3{font:600 18px "Space Grotesk";margin:26px 0 8px}
+p{margin-bottom:14px;color:#cfd1e2}p.muted{color:var(--muted)}
+ul{margin:0 0 14px 20px;color:#cfd1e2}li{margin-bottom:6px}
+code{font:13px "JetBrains Mono",monospace;background:rgba(124,140,255,.12);color:#c9cfff;padding:2px 6px;border-radius:6px}
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:relative}
+.step .k{font:500 12px "JetBrains Mono";color:var(--accent)}
+.step h4{font:600 16px "Space Grotesk";margin:6px 0}
+.step p{font-size:14px;color:var(--muted);margin:0}
+.callout{border:1px solid rgba(124,140,255,.35);background:linear-gradient(135deg,rgba(124,140,255,.1),rgba(169,139,255,.05));border-radius:14px;padding:18px 20px;margin:18px 0}
+.callout b{color:#fff}
+table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font:500 12px "JetBrains Mono";text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--violet))}
+.barcell{width:38%}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+figure{background:#fff;border-radius:14px;padding:14px;margin:18px 0 8px}
+figure img{width:100%;display:block}
+figcaption{font-size:13px;color:var(--muted);margin-bottom:18px}
+.find{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}
+.find div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px}
+.find b{display:block;font-family:"Space Grotesk";color:#fff;margin-bottom:2px}
+footer{padding:40px 0 60px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media (max-width:760px){
+  .stats,.pipe{grid-template-columns:repeat(2,1fr)}
+  .twocol,.find{grid-template-columns:1fr}
+  .barcell{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><b>Samved Vivek</b><a href="https://github.com/SamvedVivek">GitHub</a></header>
+
+<div class="hero">
+  <div class="tag">Player retention · Steam · XGBoost</div>
+  <h1>Predicting player churn from Steam reviews</h1>
+  <p class="lead">Can what a player writes in a review tell us whether they will stop playing? I collected reviews for four Rockstar games, scored them with a transformer sentiment model, and trained XGBoost to predict which reviewers never come back within 30 days.</p>
+  <div class="chips">
+    <span class="chip">Python</span><span class="chip">pandas</span><span class="chip">Steam Web API</span>
+    <span class="chip">RoBERTa large</span><span class="chip">XGBoost</span><span class="chip">SHAP</span><span class="chip">scikit learn</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n">39,815</div><div class="l">reviews collected</div></div>
+    <div class="stat"><div class="n">19,768</div><div class="l">labelled for modelling</div></div>
+    <div class="stat"><div class="n">45.1%</div><div class="l">overall churn rate</div></div>
+    <div class="stat"><div class="n">0.64</div><div class="l">best test ROC AUC</div></div>
+  </div>
+</div>
+
+<section id="pipeline">
+  <h2><span>01</span>Pipeline</h2>
+  <div class="pipe">
+    <div class="step"><div class="k">collect</div><h4>Steam reviews</h4><p>About 10k recent reviews each for GTA IV, GTA V Legacy, GTA V Enhanced and RDR2 via the Steam reviews API, paging with cursors and stored as Parquet.</p></div>
+    <div class="step"><div class="k">score</div><h4>Sentiment</h4><p>English reviews scored with <code>siebert/sentiment-roberta-large-english</code>, mapped to a single value from −1 to +1.</p></div>
+    <div class="step"><div class="k">label</div><h4>Churn</h4><p>A reviewer is churned if their last session was less than 30 days after the review.</p></div>
+    <div class="step"><div class="k">model</div><h4>XGBoost</h4><p>Trained on older reviews, tested on the newest 20%, compared with a logistic regression baseline.</p></div>
+  </div>
+</section>
+
+<section id="label">
+  <h2><span>02</span>Defining churn without a churn flag</h2>
+  <p>Steam does not publish retention data, but each review carries the author's <code>last_played</code> timestamp. I used that to build a label: if a player never launched the game again within 30 days of writing the review, they count as churned.</p>
+  <p>Two rules keep the label honest:</p>
+  <ul>
+    <li><b>Only reviews at least 30 days old are labelled.</b> A review from last week cannot show whether its author stayed, so including it would inflate churn.</li>
+    <li><b>Only information available at review time is used as a feature.</b> Total playtime, playtime in the last two weeks and the last played date all describe the future and would leak the answer.</li>
+  </ul>
+  <table>
+    <thead><tr><th>Game</th><th class="num">Labelled reviews</th><th class="num">Churn rate</th><th class="barcell"></th></tr></thead>
+    <tbody>
+      <tr><td>GTA IV</td><td class="num">8,009</td><td class="num">47.4%</td><td class="barcell"><div class="bar" style="width:47.4%"></div></td></tr>
+      <tr><td>GTA V Enhanced</td><td class="num">3,782</td><td class="num">49.6%</td><td class="barcell"><div class="bar" style="width:49.6%"></div></td></tr>
+      <tr><td>GTA V Legacy</td><td class="num">7,602</td><td class="num">38.4%</td><td class="barcell"><div class="bar" style="width:38.4%"></div></td></tr>
+      <tr><td>RDR2</td><td class="num">375</td><td class="num">84.3%</td><td class="barcell"><div class="bar" style="width:84.3%"></div></td></tr>
+    </tbody>
+  </table>
+  <p class="muted">RDR2 keeps only 375 reviews because its 10k most recent reviews span just five weeks, so most were too new to label.</p>
+</section>
+
+<section id="features">
+  <h2><span>03</span>Features</h2>
+  <div class="twocol">
+    <div>
+      <h3>The player</h3>
+      <ul><li>Hours played when the review was written</li><li>Number of reviews they have written</li><li>Whether the game was received for free</li></ul>
+      <h3>The review</h3>
+      <ul><li>Thumbs up or down</li><li>Transformer sentiment score</li><li>Mismatch between sentiment and thumbs</li><li>Review length</li></ul>
+    </div>
+    <div>
+      <h3>Community response</h3>
+      <ul><li>Helpful and funny votes</li><li>Steam's weighted helpfulness score</li><li>Comment count</li></ul>
+      <h3>Context</h3>
+      <ul><li>Month the review was written</li><li>Which game it is</li></ul>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <h2><span>04</span>Results</h2>
+  <p>Reviews were sorted by date. The oldest 80% were used for training (with the most recent slice of that used for early stopping) and the newest 20% were held out, which mirrors predicting churn for players reviewing today.</p>
+  <table>
+    <thead><tr><th>Model</th><th class="num">ROC AUC</th><th class="num">PR AUC</th></tr></thead>
+    <tbody>
+      <tr><td>Logistic regression</td><td class="num">0.638</td><td class="num">0.758</td></tr>
+      <tr><td>XGBoost (181 trees, early stopped)</td><td class="num">0.619</td><td class="num">0.752</td></tr>
+      <tr><td>Random guess</td><td class="num">0.500</td><td class="num">0.651</td></tr>
+    </tbody>
+  </table>
+  <p>When XGBoost flags a player as churned it is right <b>74%</b> of the time, and it catches <b>52%</b> of the players who actually leave.</p>
+
+  <div class="callout"><b>The honest finding:</b> XGBoost did not beat the linear baseline. That points to the features, not the model, as the limit. Review metadata carries a real but modest signal about retention, and the next gains will come from richer behavioural data rather than tuning.</div>
+
+  <h3>By game (test set)</h3>
+  <table>
+    <thead><tr><th>Game</th><th class="num">Test reviews</th><th class="num">Churn rate</th><th class="num">ROC AUC</th></tr></thead>
+    <tbody>
+      <tr><td>GTA IV</td><td class="num">646</td><td class="num">74.0%</td><td class="num">0.626</td></tr>
+      <tr><td>GTA V Enhanced</td><td class="num">1,964</td><td class="num">59.2%</td><td class="num">0.617</td></tr>
+      <tr><td>GTA V Legacy</td><td class="num">968</td><td class="num">63.8%</td><td class="num">0.563</td></tr>
+      <tr><td>RDR2</td><td class="num">375</td><td class="num">84.3%</td><td class="num">0.552</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="drivers">
+  <h2><span>05</span>What drives churn</h2>
+  <p>SHAP values show the direction of each feature's effect. Points to the right push a prediction towards churn; red means a high feature value.</p>
+  <figure><img src="img/shap.png" alt="SHAP beeswarm plot of feature effects on churn"></figure>
+  <figcaption>SHAP beeswarm on the test set.</figcaption>
+  <div class="find">
+    <div><b>Negative reviews predict leaving</b>A thumbs down and low sentiment both push strongly towards churn.</div>
+    <div><b>Invested players stay</b>More hours played at review time lowers churn risk.</div>
+    <div><b>Prolific reviewers move on</b>Players who have written many reviews churn more, likely because they sample many games.</div>
+    <div><b>Engagement helps</b>Reviews that attract comments, and players who received the game for free, churn less.</div>
+  </div>
+  <figure><img src="img/importance.png" alt="XGBoost feature importance by gain"></figure>
+  <figcaption>Feature importance by gain. Thumbs up or down dominates.</figcaption>
+</section>
+
+<section id="limits">
+  <h2><span>06</span>Limitations and next steps</h2>
+  <ul>
+    <li><b>Distribution shift.</b> The test set's churn rate is 65% against 45% overall, because the newest reviews come mostly from RDR2 and GTA V Enhanced. Collecting older reviews would give each game a comparable time span.</li>
+    <li><b>Review month acts as a time proxy.</b> It ranks high in SHAP but partly reflects when each game's reviews were collected rather than player behaviour.</li>
+    <li><b>Profile fields are snapshots.</b> Review counts come from collection day, not review day, which leaks slightly.</li>
+    <li><b>Dead features.</b> Games owned, Steam Deck and early access fields were constant in this sample and carried no signal.</li>
+    <li><b>Next:</b> longer collection windows, text embeddings instead of a single sentiment score, and survival models that predict <i>when</i> a player leaves.</li>
+  </ul>
+</section>
+
+<footer>
+  <span>Samved Vivek · Data Science, UW Madison</span>
+  <span>Data: Steam Web API, collected December 2026</span>
+</footer>
+</div>
+</body>
+</html>
