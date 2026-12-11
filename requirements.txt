@@ -1,0 +1,8 @@
+pandas
+pyarrow
+requests
+transformers
+xgboost
+scikit-learn
+matplotlib
+shap

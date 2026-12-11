@@ -86,7 +86,15 @@ footer{padding:40px 0 60px;border-top:1px solid var(--line);color:var(--muted);f
     <div class="stat"><div class="n">45.1%</div><div class="l">overall churn rate</div></div>
     <div class="stat"><div class="n">0.64</div><div class="l">best test ROC AUC</div></div>
   </div>
+  <p class="muted" id="updated" style="font-size:14px;margin-top:10px"></p>
 </div>
+<script>
+fetch("metrics.json").then(r => r.json()).then(m => {
+  document.getElementById("updated").textContent =
+    `Last refreshed ${m.run_date}: ${m.labelled_reviews.toLocaleString()} labelled reviews, ` +
+    `XGBoost ROC AUC ${m.xgb_roc_auc} vs baseline ${m.logreg_roc_auc}.`;
+}).catch(() => {});
+</script>
 
 <section id="pipeline">
   <h2><span>01</span>Pipeline</h2>
