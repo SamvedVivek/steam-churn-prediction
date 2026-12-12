@@ -1,0 +1,61 @@
+{
+  "updated": "11 Dec 2026",
+  "horizon_days": 30,
+  "collected": 39832,
+  "labelled": 19200,
+  "churn_rate": 0.457,
+  "test_churn_rate": 0.681,
+  "logreg": {
+    "roc_auc": 0.648,
+    "pr_auc": 0.791
+  },
+  "xgb": {
+    "roc_auc": 0.627,
+    "pr_auc": 0.781,
+    "precision": 0.768,
+    "recall": 0.521,
+    "trees": 178
+  },
+  "games": {
+    "gta4": {
+      "collected": 9958,
+      "oldest": "2026-03-21",
+      "newest": "2026-12-11",
+      "labelled": 7844,
+      "churn_rate": 0.48,
+      "test_n": 692,
+      "test_churn_rate": 0.795,
+      "test_roc_auc": 0.605
+    },
+    "gta5_enhanced": {
+      "collected": 9948,
+      "oldest": "2026-10-03",
+      "newest": "2026-12-11",
+      "labelled": 3712,
+      "churn_rate": 0.532,
+      "test_n": 2101,
+      "test_churn_rate": 0.646,
+      "test_roc_auc": 0.619
+    },
+    "gta5_legacy": {
+      "collected": 9950,
+      "oldest": "2026-06-28",
+      "newest": "2026-12-11",
+      "labelled": 7644,
+      "churn_rate": 0.396,
+      "test_n": 1047,
+      "test_churn_rate": 0.675,
+      "test_roc_auc": 0.565
+    },
+    "rdr2": {
+      "collected": 9976,
+      "oldest": "2026-11-22",
+      "newest": "2026-12-11",
+      "labelled": 0,
+      "churn_rate": null,
+      "test_n": 0,
+      "test_churn_rate": null,
+      "test_roc_auc": null
+    }
+  }
+}

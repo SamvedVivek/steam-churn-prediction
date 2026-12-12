@@ -81,19 +81,54 @@ footer{padding:40px 0 60px;border-top:1px solid var(--line);color:var(--muted);f
     <span class="chip">RoBERTa large</span><span class="chip">XGBoost</span><span class="chip">SHAP</span><span class="chip">scikit learn</span>
   </div>
   <div class="stats">
-    <div class="stat"><div class="n">39,815</div><div class="l">reviews collected</div></div>
-    <div class="stat"><div class="n">19,768</div><div class="l">labelled for modelling</div></div>
-    <div class="stat"><div class="n">45.1%</div><div class="l">overall churn rate</div></div>
-    <div class="stat"><div class="n">0.64</div><div class="l">best test ROC AUC</div></div>
+    <div class="stat"><div class="n" data-m="collected">39,832</div><div class="l">reviews collected</div></div>
+    <div class="stat"><div class="n" data-m="labelled">19,200</div><div class="l">labelled for modelling</div></div>
+    <div class="stat"><div class="n" data-m="churn">45.7%</div><div class="l">overall churn rate</div></div>
+    <div class="stat"><div class="n" data-m="best">0.65</div><div class="l">best test ROC AUC</div></div>
   </div>
-  <p class="muted" id="updated" style="font-size:14px;margin-top:10px"></p>
+  <p class="muted" id="updated" style="font-size:14px;margin-top:10px">Refreshed weekly from the Steam API.</p>
 </div>
 <script>
-fetch("metrics.json").then(r => r.json()).then(m => {
-  document.getElementById("updated").textContent =
-    `Last refreshed ${m.run_date}: ${m.labelled_reviews.toLocaleString()} labelled reviews, ` +
-    `XGBoost ROC AUC ${m.xgb_roc_auc} vs baseline ${m.logreg_roc_auc}.`;
-}).catch(() => {});
+(function () {
+  const NAMES = {gta4: "GTA IV", gta5_enhanced: "GTA V Enhanced", gta5_legacy: "GTA V Legacy", rdr2: "RDR2"};
+  const pct = v => v == null ? "n/a" : (v * 100).toFixed(1) + "%";
+  const num = v => v.toLocaleString("en-GB");
+  const set = (k, v) => document.querySelectorAll(`[data-m="${k}"]`).forEach(e => e.textContent = v);
+  fetch("metrics.json", {cache: "no-store"}).then(r => r.json()).then(m => {
+    const best = Math.max(m.logreg.roc_auc, m.xgb.roc_auc);
+    set("collected", num(m.collected)); set("labelled", num(m.labelled));
+    set("churn", pct(m.churn_rate)); set("churn2", Math.round(m.churn_rate * 100) + "%");
+    set("best", best.toFixed(2));
+    set("lr_roc", m.logreg.roc_auc.toFixed(3)); set("lr_pr", m.logreg.pr_auc.toFixed(3));
+    set("xgb_roc", m.xgb.roc_auc.toFixed(3)); set("xgb_pr", m.xgb.pr_auc.toFixed(3));
+    set("trees", m.xgb.trees); set("base_pr", m.test_churn_rate.toFixed(3));
+    set("prec", Math.round(m.xgb.precision * 100) + "%"); set("rec", Math.round(m.xgb.recall * 100) + "%");
+    set("test_churn", Math.round(m.test_churn_rate * 100) + "%");
+    document.getElementById("updated").textContent =
+      `Last refreshed ${m.updated}. The pipeline collects new reviews and retrains every Monday.`;
+
+    const games = Object.entries(m.games);
+    document.getElementById("label-rows").innerHTML = games.map(([g, d]) =>
+      `<tr><td>${NAMES[g] || g}</td><td class="num">${num(d.collected)}</td><td class="num">${num(d.labelled)}</td>
+       <td class="num">${pct(d.churn_rate)}</td><td class="barcell">${d.churn_rate == null ? "" :
+       `<div class="bar" style="width:${(d.churn_rate * 100).toFixed(1)}%"></div>`}</td></tr>`).join("");
+    const thin = games.filter(([g, d]) => d.labelled < 500);
+    document.getElementById("label-note").textContent = thin.map(([g, d]) =>
+      `${NAMES[g] || g} has ${d.labelled ? "only " + num(d.labelled) : "no"} labelled reviews: its most recent reviews run from ${d.oldest} to ${d.newest}, so most are under ${m.horizon_days} days old and cannot be labelled yet.`).join(" ");
+
+    document.getElementById("test-rows").innerHTML = games.filter(([g, d]) => d.test_n).map(([g, d]) =>
+      `<tr><td>${NAMES[g] || g}</td><td class="num">${num(d.test_n)}</td><td class="num">${pct(d.test_churn_rate)}</td>
+       <td class="num">${d.test_roc_auc == null ? "n/a" : d.test_roc_auc.toFixed(3)}</td></tr>`).join("");
+
+    const diff = m.xgb.roc_auc - m.logreg.roc_auc;
+    document.getElementById("callout").innerHTML = diff <= 0
+      ? "<b>The honest finding:</b> XGBoost did not beat the linear baseline. That points to the features, not the model, as the limit. Review metadata carries a real but modest signal about retention, and the next gains will come from richer behavioural data rather than tuning."
+      : `<b>The finding:</b> XGBoost beat the linear baseline by ${diff.toFixed(3)} ROC AUC, so there are some non linear patterns, but the overall signal in review metadata is still modest. The next gains will come from richer behavioural data.`;
+
+    document.querySelectorAll("img.chart").forEach(i => i.src = i.dataset.src + "?v=" + encodeURIComponent(m.updated));
+    document.getElementById("footer-date").textContent = `Data: Steam Web API, refreshed ${m.updated}`;
+  }).catch(() => {});
+})();
 </script>
 
 <section id="pipeline">
@@ -115,15 +150,10 @@ fetch("metrics.json").then(r => r.json()).then(m => {
     <li><b>Only information available at review time is used as a feature.</b> Total playtime, playtime in the last two weeks and the last played date all describe the future and would leak the answer.</li>
   </ul>
   <table>
-    <thead><tr><th>Game</th><th class="num">Labelled reviews</th><th class="num">Churn rate</th><th class="barcell"></th></tr></thead>
-    <tbody>
-      <tr><td>GTA IV</td><td class="num">8,009</td><td class="num">47.4%</td><td class="barcell"><div class="bar" style="width:47.4%"></div></td></tr>
-      <tr><td>GTA V Enhanced</td><td class="num">3,782</td><td class="num">49.6%</td><td class="barcell"><div class="bar" style="width:49.6%"></div></td></tr>
-      <tr><td>GTA V Legacy</td><td class="num">7,602</td><td class="num">38.4%</td><td class="barcell"><div class="bar" style="width:38.4%"></div></td></tr>
-      <tr><td>RDR2</td><td class="num">375</td><td class="num">84.3%</td><td class="barcell"><div class="bar" style="width:84.3%"></div></td></tr>
-    </tbody>
+    <thead><tr><th>Game</th><th class="num">Reviews collected</th><th class="num">Labelled</th><th class="num">Churn rate</th><th class="barcell"></th></tr></thead>
+    <tbody id="label-rows"></tbody>
   </table>
-  <p class="muted">RDR2 keeps only 375 reviews because its 10k most recent reviews span just five weeks, so most were too new to label.</p>
+  <p class="muted" id="label-note"></p>
 </section>
 
 <section id="features">
@@ -150,31 +180,26 @@ fetch("metrics.json").then(r => r.json()).then(m => {
   <table>
     <thead><tr><th>Model</th><th class="num">ROC AUC</th><th class="num">PR AUC</th></tr></thead>
     <tbody>
-      <tr><td>Logistic regression</td><td class="num">0.638</td><td class="num">0.758</td></tr>
-      <tr><td>XGBoost (181 trees, early stopped)</td><td class="num">0.619</td><td class="num">0.752</td></tr>
-      <tr><td>Random guess</td><td class="num">0.500</td><td class="num">0.651</td></tr>
+      <tr><td>Logistic regression</td><td class="num" data-m="lr_roc">0.648</td><td class="num" data-m="lr_pr">0.791</td></tr>
+      <tr><td>XGBoost (<span data-m="trees">178</span> trees, early stopped)</td><td class="num" data-m="xgb_roc">0.627</td><td class="num" data-m="xgb_pr">0.781</td></tr>
+      <tr><td>Random guess</td><td class="num">0.500</td><td class="num" data-m="base_pr">0.681</td></tr>
     </tbody>
   </table>
-  <p>When XGBoost flags a player as churned it is right <b>74%</b> of the time, and it catches <b>52%</b> of the players who actually leave.</p>
+  <p>When XGBoost flags a player as churned it is right <b data-m="prec">77%</b> of the time, and it catches <b data-m="rec">52%</b> of the players who actually leave.</p>
 
-  <div class="callout"><b>The honest finding:</b> XGBoost did not beat the linear baseline. That points to the features, not the model, as the limit. Review metadata carries a real but modest signal about retention, and the next gains will come from richer behavioural data rather than tuning.</div>
+  <div class="callout" id="callout"><b>The honest finding:</b> XGBoost did not beat the linear baseline. That points to the features, not the model, as the limit. Review metadata carries a real but modest signal about retention, and the next gains will come from richer behavioural data rather than tuning.</div>
 
   <h3>By game (test set)</h3>
   <table>
     <thead><tr><th>Game</th><th class="num">Test reviews</th><th class="num">Churn rate</th><th class="num">ROC AUC</th></tr></thead>
-    <tbody>
-      <tr><td>GTA IV</td><td class="num">646</td><td class="num">74.0%</td><td class="num">0.626</td></tr>
-      <tr><td>GTA V Enhanced</td><td class="num">1,964</td><td class="num">59.2%</td><td class="num">0.617</td></tr>
-      <tr><td>GTA V Legacy</td><td class="num">968</td><td class="num">63.8%</td><td class="num">0.563</td></tr>
-      <tr><td>RDR2</td><td class="num">375</td><td class="num">84.3%</td><td class="num">0.552</td></tr>
-    </tbody>
+    <tbody id="test-rows"></tbody>
   </table>
 </section>
 
 <section id="drivers">
   <h2><span>05</span>What drives churn</h2>
   <p>SHAP values show the direction of each feature's effect. Points to the right push a prediction towards churn; red means a high feature value.</p>
-  <figure><img src="img/shap.png" alt="SHAP beeswarm plot of feature effects on churn"></figure>
+  <figure><img class="chart" data-src="img/shap.png" src="img/shap.png" alt="SHAP beeswarm plot of feature effects on churn"></figure>
   <figcaption>SHAP beeswarm on the test set.</figcaption>
   <div class="find">
     <div><b>Negative reviews predict leaving</b>A thumbs down and low sentiment both push strongly towards churn.</div>
@@ -182,14 +207,14 @@ fetch("metrics.json").then(r => r.json()).then(m => {
     <div><b>Prolific reviewers move on</b>Players who have written many reviews churn more, likely because they sample many games.</div>
     <div><b>Engagement helps</b>Reviews that attract comments, and players who received the game for free, churn less.</div>
   </div>
-  <figure><img src="img/importance.png" alt="XGBoost feature importance by gain"></figure>
+  <figure><img class="chart" data-src="img/importance.png" src="img/importance.png" alt="XGBoost feature importance by gain"></figure>
   <figcaption>Feature importance by gain. Thumbs up or down dominates.</figcaption>
 </section>
 
 <section id="limits">
   <h2><span>06</span>Limitations and next steps</h2>
   <ul>
-    <li><b>Distribution shift.</b> The test set's churn rate is 65% against 45% overall, because the newest reviews come mostly from RDR2 and GTA V Enhanced. Collecting older reviews would give each game a comparable time span.</li>
+    <li><b>Distribution shift.</b> The test set's churn rate is <span data-m="test_churn">68%</span> against <span data-m="churn2">46%</span> overall, because the newest reviews come mostly from the games with the shortest history. Collecting older reviews would give each game a comparable time span.</li>
     <li><b>Review month acts as a time proxy.</b> It ranks high in SHAP but partly reflects when each game's reviews were collected rather than player behaviour.</li>
     <li><b>Profile fields are snapshots.</b> Review counts come from collection day, not review day, which leaks slightly.</li>
     <li><b>Dead features.</b> Games owned, Steam Deck and early access fields were constant in this sample and carried no signal.</li>
@@ -199,7 +224,7 @@ fetch("metrics.json").then(r => r.json()).then(m => {
 
 <footer>
   <span>Samved Vivek · Data Science, UW Madison</span>
-  <span>Data: Steam Web API, collected December 2026</span>
+  <span id="footer-date">Data: Steam Web API, refreshed weekly</span>
 </footer>
 </div>
 </body>
