@@ -43,6 +43,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add *.parquet *.ipynb
+          git add *.parquet *.ipynb img metrics.json
           git commit -m "Weekly refresh $(date -u +%F)" || echo "No changes"
           git push
