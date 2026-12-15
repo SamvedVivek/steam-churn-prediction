@@ -1,56 +1,56 @@
 {
-  "updated": "11 Dec 2026",
+  "updated": "15 Dec 2026",
   "horizon_days": 30,
-  "collected": 39832,
-  "labelled": 19200,
-  "churn_rate": 0.457,
-  "test_churn_rate": 0.681,
+  "collected": 39825,
+  "labelled": 19274,
+  "churn_rate": 0.465,
+  "test_churn_rate": 0.715,
   "logreg": {
-    "roc_auc": 0.648,
-    "pr_auc": 0.791
+    "roc_auc": 0.641,
+    "pr_auc": 0.814
   },
   "xgb": {
-    "roc_auc": 0.627,
-    "pr_auc": 0.781,
-    "precision": 0.768,
-    "recall": 0.521,
-    "trees": 178
+    "roc_auc": 0.624,
+    "pr_auc": 0.806,
+    "precision": 0.787,
+    "recall": 0.558,
+    "trees": 139
   },
   "games": {
     "gta4": {
-      "collected": 9958,
-      "oldest": "2026-03-21",
-      "newest": "2026-12-11",
-      "labelled": 7844,
-      "churn_rate": 0.48,
-      "test_n": 692,
-      "test_churn_rate": 0.795,
-      "test_roc_auc": 0.605
+      "collected": 9957,
+      "oldest": "2026-03-27",
+      "newest": "2026-12-15",
+      "labelled": 7859,
+      "churn_rate": 0.486,
+      "test_n": 740,
+      "test_churn_rate": 0.814,
+      "test_roc_auc": 0.601
     },
     "gta5_enhanced": {
-      "collected": 9948,
-      "oldest": "2026-10-03",
-      "newest": "2026-12-11",
-      "labelled": 3712,
-      "churn_rate": 0.532,
-      "test_n": 2101,
-      "test_churn_rate": 0.646,
-      "test_roc_auc": 0.619
+      "collected": 9945,
+      "oldest": "2026-10-07",
+      "newest": "2026-12-15",
+      "labelled": 3745,
+      "churn_rate": 0.557,
+      "test_n": 2090,
+      "test_churn_rate": 0.684,
+      "test_roc_auc": 0.62
     },
     "gta5_legacy": {
-      "collected": 9950,
-      "oldest": "2026-06-28",
-      "newest": "2026-12-11",
-      "labelled": 7644,
-      "churn_rate": 0.396,
-      "test_n": 1047,
-      "test_churn_rate": 0.675,
-      "test_roc_auc": 0.565
+      "collected": 9949,
+      "oldest": "2026-06-30",
+      "newest": "2026-12-15",
+      "labelled": 7670,
+      "churn_rate": 0.398,
+      "test_n": 1024,
+      "test_churn_rate": 0.708,
+      "test_roc_auc": 0.551
     },
     "rdr2": {
-      "collected": 9976,
-      "oldest": "2026-11-22",
-      "newest": "2026-12-11",
+      "collected": 9974,
+      "oldest": "2026-11-23",
+      "newest": "2026-12-15",
       "labelled": 0,
       "churn_rate": null,
       "test_n": 0,
